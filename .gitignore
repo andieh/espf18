@@ -3,3 +3,6 @@
 
 # consolidated secrets for all projects (each project's secrets.yaml is a symlink to this)
 /secrets.yaml
+
+# local scratch/testing configs, never committed
+/dump/
