@@ -28,6 +28,7 @@ Current config: `audio-esp.yaml`. Key points:
 - `logger: hardware_uart: UART0` routes logs through the CH343 port.
 - `minimum_chip_revision` and `sram1_as_iram` exist only for the classic ESP32, not the S3.
 - `media_player` (platform `speaker`): `buffer_size` goes directly on the `media_player`, **not** inside `announcement_pipeline`. Format `WAV`.
+- `files:` embeds `ding_dong.wav` (16 kHz, mono, 16 bit, same rate as the speaker) in flash. The button "Klingel abspielen" plays it on the device, Home Assistant only presses the button. Playing the chime via `media_player.play_media` from HA's media folder took up to 1–2 s: HA resolves the media source, transcodes it through its media proxy (ffmpeg on the Pi) and the ESP downloads it over Wi-Fi before playback starts (SH-16).
 - `rtttl` plus the "Testton abspielen" button for a quick hardware test without the audio decoder.
 
 ## Home Assistant

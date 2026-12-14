@@ -63,6 +63,11 @@ media_player:
     announcement_pipeline:
       speaker: doorbell_speaker
       format: WAV
+    # Chime stored in flash: plays without HA's media proxy and without a download
+    # over Wi-Fi, so it starts right away (SH-16). Same file as in HA's media folder.
+    files:
+      - id: ding_dong
+        file: ding_dong.wav
 
 # --- Diagnostics (optional, can be removed later) ---
 
@@ -83,6 +88,15 @@ text_sensor:
 button:
   - platform: restart
     name: "Neustart"
+
+  # Pressed by Home Assistant when someone rings (automation "Klingel")
+  - platform: template
+    name: "Klingel abspielen"
+    id: play_doorbell
+    on_press:
+      - media_player.speaker.play_on_device_media_file:
+          media_file: ding_dong
+          announcement: true
 
   - platform: template
     name: "Testton abspielen"
