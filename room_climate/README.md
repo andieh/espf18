@@ -34,7 +34,7 @@ Always 3.3 V – never 5V/VIN of the ESP. Avoid strapping pins (C3: GPIO2/8/9).
 | `esp32` | board + `esp-idf` framework (C3: `esp32-c3-devkitm-1`, variant `esp32c3`; DevKit: `esp32dev`) |
 | `logger` | C3: `hardware_uart: USB_SERIAL_JTAG` (logs via USB-C). DevKit: default (UART0 via CP2102) |
 | `api` | encrypted HA connection |
-| `ota` | password-protected OTA updates |
+| `ota` | encrypted OTA updates, uses the `api` key |
 | `wifi` | no static IP, no `use_address` – address comes from a DHCP reservation. C3 only: `output_power: 8.5dB` (fix for weak WiFi) |
 | `i2c` | SDA/SCL pins, `scan: true` logs found devices |
 | `sensor` | `sht4x` (Temperature, Humidity, 60 s) + `wifi_signal` |
