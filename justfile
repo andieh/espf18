@@ -38,10 +38,20 @@ logs device:
         {{image}}:{{version}} logs {{device}} --device OTA
 
 # update all devices listed in devices.status via OTA
+# a failing device (e.g. offline) is skipped and listed at the end
 update-active:
     #!/usr/bin/env bash
     set -euo pipefail
-    grep -vE '^[[:space:]]*(#|$)' {{status_file}} | while read -r cfg; do
+    mapfile -t configs < <(grep -vE '^[[:space:]]*(#|$)' {{status_file}})
+    failed=()
+    for cfg in "${configs[@]}"; do
         echo "=== Update: $cfg ==="
-        docker run --rm --pull {{pull}} -v "$(pwd)":/config --network host {{image}}:{{version}} run "$cfg" --device OTA --no-logs
+        docker run --rm --pull {{pull}} -v "$(pwd)":/config --network host \
+            {{image}}:{{version}} run "$cfg" --device OTA --no-logs || failed+=("$cfg")
     done
+    if ((${#failed[@]})); then
+        echo "=== Not updated: ==="
+        printf '%s\n' "${failed[@]}"
+        exit 1
+    fi
+    echo "=== All ${#configs[@]} devices updated ==="
