@@ -66,6 +66,12 @@ sensor:
   - platform: uptime
     name: "Laufzeit"
 
+text_sensor:
+  - platform: version
+    name: "ESPHome-Version"
+    hide_hash: true
+    hide_timestamp: true
+
 button:
   - platform: restart
     name: "Neustart"

@@ -97,6 +97,10 @@ text_sensor:
       name: "IP-Adresse"
     ssid:
       name: "SSID"
+  - platform: version
+    name: "ESPHome-Version"
+    hide_hash: true
+    hide_timestamp: true
 
 button:
   - platform: restart

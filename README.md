@@ -35,6 +35,20 @@ date). `just update-active` loops over exactly these paths. Anything **not**
 listed there is implicitly "testing" - it only gets touched explicitly via
 `just update <yaml>` or `just flash <yaml>`.
 
+### Firmware version sensor
+
+Every config reports the ESPHome version it was built with as the diagnostic
+text sensor "ESPHome-Version" (plain version, e.g. `2026.11.3`). Add it to new
+configs as well:
+
+```yaml
+text_sensor:
+  - platform: version
+    name: "ESPHome-Version"
+    hide_hash: true
+    hide_timestamp: true
+```
+
 ## Projects
 
 | Folder | Purpose |
