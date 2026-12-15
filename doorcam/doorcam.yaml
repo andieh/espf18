@@ -124,3 +124,8 @@ esp32_camera:
   vertical_flip: true
   horizontal_mirror: false
 
+text_sensor:
+  - platform: version
+    name: "ESPHome-Version"
+    hide_hash: true
+    hide_timestamp: true

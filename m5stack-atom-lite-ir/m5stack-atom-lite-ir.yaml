@@ -45,6 +45,12 @@ remote_receiver:
       pullup: true
   dump: nec   # also shows our own transmitted signal, in case it gets reflected back
 
+text_sensor:
+  - platform: version
+    name: "ESPHome-Version"
+    hide_hash: true
+    hide_timestamp: true
+
 button:
   - platform: template
     name: "Power"

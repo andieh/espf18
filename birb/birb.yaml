@@ -45,3 +45,9 @@ number:
       - servo.write:
           id: birb_servo
           level: !lambda 'return x / 100.0;'
+
+text_sensor:
+  - platform: version
+    name: "ESPHome-Version"
+    hide_hash: true
+    hide_timestamp: true

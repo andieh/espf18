@@ -73,3 +73,9 @@ number:
       - script.execute:
           id: move_smooth
           target: !lambda 'return x / 100.0;'
+
+text_sensor:
+  - platform: version
+    name: "ESPHome-Version"
+    hide_hash: true
+    hide_timestamp: true
