@@ -3,6 +3,12 @@
 # Wird ueber "packages:" eingebunden. Zur Laufzeit ein-/ausschaltbar ueber
 # den Schalter "Display" in Home Assistant oder den BOOT-Knopf am Board.
 # Ist das Display aus, wird nichts ueber I2C uebertragen.
+# Im Tiefschlaf ist das Display immer dunkel.
+
+# Vor Tiefschlaf und Neustart ausschalten, sonst bliebe das letzte Bild stehen
+esphome:
+  on_shutdown:
+    - lambda: id(oled).turn_off();
 
 i2c:
   sda: GPIO21
@@ -41,25 +47,25 @@ display:
       it.printf(0, 19, id(f_small), "Zaehler %u  ok %u", (unsigned) mf, (unsigned) dec);
 
       // Zeile 3: letztes Zaehler-Telegramm
-      if (mf > 0) {
+      if (id(g_last_meter_ms) > 0) {
         unsigned age = (now - id(g_last_meter_ms)) / 1000;
         it.printf(0, 30, id(f_small), "vor %us  %d dBm", age, id(g_last_meter_rssi));
       } else {
-        it.print(0, 30, id(f_small), "noch kein Zaehler");
+        it.print(0, 30, id(f_small), "warte auf Zaehler");
       }
 
       // Zeile 4: alle Telegramme (auch Nachbargeraete)
-      if (frames > 0) {
+      if (id(g_last_frame_ms) > 0) {
         unsigned age = (now - id(g_last_frame_ms)) / 1000;
         it.printf(0, 41, id(f_small), "Alle %u  vor %us", (unsigned) frames, age);
       } else {
-        it.print(0, 41, id(f_small), "Alle 0");
+        it.printf(0, 41, id(f_small), "Alle %u", (unsigned) frames);
       }
 
       // Zeile 5: Status
       const char *status;
-      if (mf == 0) {
-        status = frames ? "Funk OK, warte" : "warte auf Funk";
+      if (id(g_last_meter_ms) == 0) {
+        status = id(g_last_frame_ms) ? "Funk OK, warte" : "warte auf Funk";
       } else if (id(g_last_meter_ms) > id(g_last_decode_ms) &&
                  now - id(g_last_meter_ms) > 3000) {
         status = "FEHLER Entschl.";   // Zaehler-Telegramm ohne Wert
