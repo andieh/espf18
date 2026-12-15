@@ -8,12 +8,20 @@
 #
 # Display: liegt in wasserzaehler-display.yaml (gleicher Ordner).
 # Zum Weglassen beim Kompilieren die Zeile unter "packages:" auskommentieren.
+#
+# Tiefschlaf: Der Zaehler sendet nur etwa einmal pro Stunde. Dazwischen schlaeft
+# das Board (siehe Script "schlafen" und README). Fuer OTA-Updates in Home
+# Assistant den Helfer "Wasserzähler wach halten" einschalten.
 
 substitutions:
   # Zaehler-ID so, wie sie im Funktelegramm steht (Hersteller Sensus "ae4c"
   # + ID byteweise gedreht). Dient nur zum Zaehlen der Zaehler-Telegramme.
   # Wert liegt in secrets.yaml (iperl_frame_id).
   meter_frame_id: !secret iperl_frame_id
+  # So viele Sekunden vor dem fruehesten erwarteten Telegramm aufwachen.
+  vorlauf_s: "300"
+  # Schalter in Home Assistant, der den Tiefschlaf verhindert.
+  wach_helfer: input_boolean.wasserzaehler_wach
 
 packages:
   display: !include wasserzaehler-display.yaml
@@ -21,6 +29,18 @@ packages:
 esphome:
   name: wasserzaehler
   friendly_name: Wasserzähler
+  on_boot:
+    # Nach dem Aufwachen sofort die letzten Werte melden. Sonst stuenden die
+    # Sensoren in Home Assistant bis zum naechsten Telegramm auf "unbekannt".
+    priority: 600
+    then:
+      - lambda: |-
+          if (std::isnan(id(g_last_value))) return;
+          id(g_boot_publish) = true;
+          id(stand).publish_state(id(g_last_value));
+          id(g_boot_publish) = false;
+          if (!std::isnan(id(g_last_flow))) id(max_durchfluss).publish_state(id(g_last_flow));
+          id(funksignal).publish_state(id(g_last_meter_rssi));
 
 esp32:
   board: ttgo-lora32-v21
@@ -43,6 +63,12 @@ wifi:
   ssid: !secret wifi_ssid
   password: !secret wifi_password
 
+time:
+  - platform: homeassistant
+
+deep_sleep:
+  id: tiefschlaf
+
 external_components:
   - source: github://SzczepanLeon/esphome-components@main
     components: [wmbus_common, wmbus_radio, wmbus_meter]
@@ -60,16 +86,21 @@ output:
     pin: GPIO25
     id: board_led
 
-# Zaehler fuer Empfangsstatistik (fuer Display und Home Assistant)
+# Zaehler fuer Empfangsstatistik (fuer Display und Home Assistant).
+# Mit restore_value ueberstehen sie Tiefschlaf und Neustart. Die *_ms-Werte
+# gelten nur fuer die laufende Wachphase (0 = in dieser noch nichts empfangen).
 globals:
   - id: g_frames            # alle empfangenen wM-Bus-Telegramme
     type: uint32_t
+    restore_value: true
     initial_value: "0"
   - id: g_meter_frames      # davon vom eigenen Zaehler
     type: uint32_t
+    restore_value: true
     initial_value: "0"
   - id: g_decoded           # erfolgreich entschluesselt und ausgewertet
     type: uint32_t
+    restore_value: true
     initial_value: "0"
   - id: g_last_frame_ms
     type: uint32_t
@@ -82,16 +113,34 @@ globals:
     initial_value: "0"
   - id: g_last_meter_rssi
     type: int
+    restore_value: true
     initial_value: "0"
   - id: g_last_value
     type: float
+    restore_value: true
     initial_value: "NAN"
+  - id: g_last_flow
+    type: float
+    restore_value: true
+    initial_value: "NAN"
+  - id: g_rx_last           # Empfang des letzten Zaehler-Telegramms (Unixzeit)
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+  - id: g_rx_prev           # Empfang des Telegramms davor
+    type: uint32_t
+    restore_value: true
+    initial_value: "0"
+  - id: g_boot_publish      # true, waehrend on_boot alte Werte meldet
+    type: bool
+    initial_value: "false"
 
 wmbus_common:
   # "all" stuerzt mit ESPHome 2026.10 beim Start ab (Treiber qwater)
   drivers: [iperl]
 
 wmbus_radio:
+  radio_id: funkchip
   radio_type: SX1276
   cs_pin: GPIO18
   reset_pin: GPIO23
@@ -123,26 +172,38 @@ sensor:
   - platform: wmbus_meter
     parent_id: wasserzaehler
     field: total_m3
+    id: stand
     name: "Stand"
     unit_of_measurement: "m³"
     device_class: water
     state_class: total_increasing
     accuracy_decimals: 3
     on_value:
-      - lambda: |-
-          id(g_decoded)++;
-          id(g_last_decode_ms) = millis();
-          id(g_last_value) = x;
+      - if:
+          condition:
+            lambda: return !id(g_boot_publish);
+          then:
+            - lambda: |-
+                id(g_decoded)++;
+                id(g_last_decode_ms) = millis();
+                id(g_last_value) = x;
+                id(g_rx_prev) = id(g_rx_last);
+                id(g_rx_last) = (uint32_t) ::time(nullptr);
+            - script.execute: schlafen
   - platform: wmbus_meter
     parent_id: wasserzaehler
     field: max_flow_m3h
+    id: max_durchfluss
     name: "Max. Durchfluss"
     unit_of_measurement: "m³/h"
     state_class: measurement
     accuracy_decimals: 3
+    on_value:
+      - lambda: id(g_last_flow) = x;
   - platform: wmbus_meter
     parent_id: wasserzaehler
     field: rssi_dbm
+    id: funksignal
     name: "Funksignal"
     unit_of_measurement: "dBm"
     device_class: signal_strength
@@ -151,6 +212,7 @@ sensor:
   # Empfangsstatistik
   - platform: template
     name: "Telegramme gesamt"
+    id: telegramme_gesamt
     entity_category: diagnostic
     state_class: total_increasing
     accuracy_decimals: 0
@@ -158,6 +220,7 @@ sensor:
     lambda: return id(g_frames);
   - platform: template
     name: "Telegramme vom Zähler"
+    id: telegramme_zaehler
     entity_category: diagnostic
     state_class: total_increasing
     accuracy_decimals: 0
@@ -165,6 +228,7 @@ sensor:
     lambda: return id(g_meter_frames);
   - platform: template
     name: "Nicht entschlüsselt"
+    id: nicht_entschluesselt
     entity_category: diagnostic
     state_class: measurement
     accuracy_decimals: 0
@@ -176,8 +240,10 @@ sensor:
   - platform: wifi_signal
     name: "WLAN Signal"
     update_interval: 30s
+  # Letzter Wert vor dem Einschlafen = Laenge der Wachphase
   - platform: uptime
     name: "Laufzeit"
+    id: laufzeit
 
 text_sensor:
   - platform: wifi_info
@@ -189,3 +255,70 @@ text_sensor:
     name: "ESPHome-Version"
     hide_hash: true
     hide_timestamp: true
+
+binary_sensor:
+  - platform: homeassistant
+    id: wach_halten
+    entity_id: ${wach_helfer}
+    internal: true
+
+script:
+  # Laeuft nach jedem ausgewerteten Zaehler-Telegramm.
+  - id: schlafen
+    mode: restart
+    then:
+      # Erst schlafen, wenn Home Assistant den Wert bekommen hat. Ist es nicht
+      # erreichbar, trotzdem schlafen: on_boot meldet den Wert beim naechsten Mal.
+      - wait_until:
+          condition:
+            api.connected:
+              state_subscription_only: true
+          timeout: 5min
+      - component.update: telegramme_gesamt
+      - component.update: telegramme_zaehler
+      - component.update: nicht_entschluesselt
+      - component.update: laufzeit
+      - delay: 10s
+      - if:
+          condition:
+            binary_sensor.is_on: wach_halten
+          then:
+            - logger.log: "Tiefschlaf aus (Helfer in Home Assistant ist an)"
+          else:
+            # Funkchip in den Sleep-Modus (RegOpMode = 0). Er hat eine eigene
+            # Versorgung und wuerde sonst im Tiefschlaf weiter empfangen. Die
+            # Komponente kann das nicht selbst, spi_write ist dort protected.
+            # Vorher den Empfangs-Task anhalten, der den Empfang neu starten wuerde.
+            # Beim Aufwachen setzt die Komponente den Chip zurueck.
+            - lambda: |-
+                TaskHandle_t task = xTaskGetHandle("radio_recv");
+                if (task != nullptr) {
+                  for (int i = 0; i < 50 && eTaskGetState(task) != eBlocked; i++) delay(1);
+                  vTaskSuspend(task);
+                }
+                struct Zugriff : public wmbus_radio::RadioTransceiver {
+                  static void schlafen(wmbus_radio::RadioTransceiver *funk) {
+                    void (wmbus_radio::RadioTransceiver::*schreiben)(uint8_t, uint8_t) = &Zugriff::spi_write;
+                    (funk->*schreiben)(0x01, 0x00);
+                  }
+                };
+                Zugriff::schlafen(id(funkchip));
+            - deep_sleep.enter:
+                id: tiefschlaf
+                # Sendeplan des Zaehlers, gemessen ueber 30 Tage: abwechselnd ein
+                # Telegramm genau alle 2 h und eines, das je 2 h um 56 s frueher
+                # kommt und nach 8 Schritten um gut 6 min zurueckspringt. Abstaende
+                # daher 51,5 bis 69 min. Das naechste Telegramm kommt also fruehestens
+                # 2 h minus 60 s nach dem vorletzten. Fehlt eines davon oder stimmt
+                # die Uhr noch nicht, gilt der kuerzeste Abstand (51,5 min).
+                sleep_duration: !lambda |-
+                  int64_t letztes = id(g_rx_last), vorletztes = id(g_rx_prev);
+                  int64_t abstand = letztes - vorletztes;
+                  int64_t fruehestens = (abstand >= 3000 && abstand <= 4200)
+                                            ? vorletztes + 7200 - 60
+                                            : letztes + 3090;
+                  int64_t dauer = fruehestens - ${vorlauf_s} - (int64_t) ::time(nullptr);
+                  if (dauer < 60) dauer = 60;
+                  if (dauer > 3900) dauer = 3900;
+                  ESP_LOGI("wasser", "Tiefschlaf fuer %d s", (int) dauer);
+                  return (uint32_t) (dauer * 1000);

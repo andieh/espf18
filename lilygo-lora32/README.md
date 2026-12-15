@@ -12,6 +12,7 @@ Status: **working**. Meter reading, decryption, signal strength (RSSI), and the 
 - [Software](#software)
 - [Setup](#setup)
 - [Home Assistant Entities](#home-assistant-entities)
+- [Deep Sleep](#deep-sleep)
 - [Display](#display)
 
 ---
@@ -82,13 +83,33 @@ doesn't depend on `iperl_frame_id` at all.
 | Nicht entschlüsselt (Not Decoded) | Meter telegrams without a decoded value (hints at a wrong key) |
 | Display | Switch for the OLED (only with the display package) |
 
-The "telegram" counters reset to 0 after every restart. The meter reading itself is not lost - it arrives complete again with every telegram.
+The "telegram" counters, the last reading, flow and signal strength are stored in flash and survive restarts and deep sleep. After every wake-up the last values are published right away, so the sensors never turn `unknown` in Home Assistant. `Telegramme gesamt` only counts what arrives while the board is awake.
 
 ### Evaluating consumption
 
 - **Energy dashboard:** Settings → Dashboards → Energy → Water consumption → "Stand". This gives hourly, daily, and monthly bars.
 - **Utility meter helper** with a daily or monthly cycle, e.g. for "water today".
 - **No derivative sensor:** with one telegram per hour, a computed rate would jump sharply. If the reading stays the same, Home Assistant doesn't recompute and may show a stale consumption value for hours.
+
+---
+
+## Deep Sleep
+
+The meter transmits about once per hour, so the board sleeps in between (ESP32 in deep sleep, SX1276 in sleep mode, display off).
+
+**Measured schedule** (670 telegrams, 2026-11-15 to 2026-12-15): two interleaved series. One telegram comes exactly every 2 h. The other one, in between, comes 56 s earlier every 2 h and jumps back by about 6.5 min after 8 steps. The gaps therefore alternate between short and long, from 51.5 to 69 min, and the average of 60 min never really occurs.
+
+**Cycle:**
+
+1. After a decoded telegram, wait until Home Assistant is connected (max. 5 min), then 10 s more.
+2. Sleep until 5 min (`vorlauf_s`) before the earliest possible next telegram: 2 h minus 60 s after the one *before* the last. If a telegram was missed or the clock was not set yet: 51.5 min after the last one.
+3. Wake up and stay awake until the next telegram arrives, however long that takes.
+
+Replaying the measured telegrams gives a median of 6 min awake per telegram, with none missed even if the sleep timer is off by 3 %. Always sleeping the same time (shortest gap minus 5 min) would be 15 min. `Laufzeit` is published right before sleeping, so its history shows the real length of each awake phase. If the board reliably wakes up early enough, `vorlauf_s` can be reduced to `"120"` (about 3 min awake).
+
+**Keeping it awake (OTA updates, logs, display):** turn on `input_boolean.wasserzaehler_wach` in Home Assistant (name in the `wach_helfer` substitution). The board reads it whenever it is awake, so it takes effect after the next wake-up, at most about an hour later. Or press the reset button: the board then stays awake until the next telegram. `just update-active` skips the board while it is asleep and lists it as failed.
+
+After a Home Assistant restart the entities are unavailable until the board wakes up the next time.
 
 ---
 
@@ -111,6 +132,8 @@ OK
 | 3 | Age and RSSI of the last meter telegram |
 | 4 | All telegrams and age of the last one |
 | 5 | Status: `warte auf Funk` (waiting for radio), `Funk OK, warte` (radio OK, waiting), `OK`, `FEHLER Entschl.` (decode error) |
+
+The display is always off during deep sleep. Ages refer to the current awake phase; until the first telegram line 3 shows `warte auf Zaehler` (waiting for the meter).
 
 **Turning on and off:**
 
