@@ -20,7 +20,7 @@ api:
 # Future updates via OTA, no USB cable needed anymore
 ota:
   - platform: esphome
-    password: !secret ota_password
+    encryption:  # reuses api encryption key
 
 # Wi-Fi credentials live in secrets.yaml, not directly here
 wifi:
@@ -29,7 +29,7 @@ wifi:
   power_save_mode: none
   ap:
     ssid: Bluetooth-Proxy Fallback Hotspot
-    password: !secret ota_password
+    password: !secret fallback_ap_password
 
 captive_portal:
 

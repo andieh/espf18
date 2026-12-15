@@ -12,8 +12,12 @@ logger:
     servo: INFO
 
 api:
+  encryption:
+    key: !secret api_encryption_key
+
 ota:
   - platform: esphome
+    encryption:  # reuses api encryption key
 
 wifi:
   ssid: !secret wifi_ssid

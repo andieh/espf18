@@ -35,6 +35,22 @@ date). `just update-active` loops over exactly these paths. Anything **not**
 listed there is implicitly "testing" - it only gets touched explicitly via
 `just update <yaml>` or `just flash <yaml>`.
 
+### OTA encryption
+
+OTA updates are encrypted with the API key, there is no OTA password:
+
+```yaml
+ota:
+  - platform: esphome
+    encryption:  # reuses api encryption key
+```
+
+The running firmware must be built with ESPHome 2026.9.0 or newer and have an
+`api:` encryption key. Anything older refuses the upload. Then either flash via
+USB (`just flash <yaml>`), or for one install only add
+`allow_plaintext_upload: true` below `encryption:` (plus the old `password:`
+next to it, if the device still asks for one). Remove both afterwards.
+
 ### Firmware version sensor
 
 Every config reports the ESPHome version it was built with as the diagnostic

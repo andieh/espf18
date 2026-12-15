@@ -24,7 +24,7 @@ api:
 # Future updates via OTA, no USB cable needed anymore
 ota:
   - platform: esphome
-    password: !secret ota_password
+    encryption:  # reuses api encryption key
 
 # --- Audio ---
 

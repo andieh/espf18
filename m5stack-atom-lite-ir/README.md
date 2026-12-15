@@ -32,7 +32,7 @@ File: `m5stack-atom-lite-ir.yaml`
 - `ir_tx_pin` substitution: `GPIO26` (IR Unit / SFH415) or `GPIO12` (built-in LED)
 - `remote_receiver` on GPIO32 stays in for re-learning (`dump: nec`)
 - Buttons send raw Pronto frames (main frame + repeat frame)
-- Secrets: `wifi_ssid`, `wifi_password`, `api_encryption_key`, `ota_password`
+- Secrets: `wifi_ssid`, `wifi_password`, `api_encryption_key`
 
 ## Learned codes
 
