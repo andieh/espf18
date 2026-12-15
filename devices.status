@@ -6,6 +6,5 @@ audio_esp/audio-esp.yaml
 bluetooth_proxy/proxy.yaml
 temp_senser/fbh_temp_senser.yaml
 temp_senser/oil_heater_senser.yaml
-room_climate/room-climate-1.yaml
 room_climate/room-climate-bathroom.yaml
 lilygo-lora32/wasserzaehler.yaml
