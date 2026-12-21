@@ -57,6 +57,13 @@ uart:
   parity: NONE      # checksum errors only: try EVEN with data_bits 7
   stop_bits: 1
   rx_buffer_size: 1024
+  # Setup only: logs every byte, ">>>" sent, "<<<" received. Remove afterwards.
+  debug:
+    direction: BOTH
+    after:
+      timeout: 50ms
+    sequence:
+      - lambda: UARTDebug::log_hex(direction, bytes, ' ');
 
 sml:
   id: zaehler
@@ -156,3 +163,19 @@ text_sensor:
 button:
   - platform: restart
     name: "Neustart"
+
+  # Setup only, NOT while the head sits on the meter.
+  # Sends 0x00 for 10 s (IR LED nearly always on): visible through a
+  # phone camera. Head against white paper or a mirror: the receiver
+  # should read the reflection back ("<<<" lines in the log).
+  - platform: template
+    name: "Kopf-Test"
+    entity_category: diagnostic
+    on_press:
+      - repeat:
+          count: 50
+          then:
+            - uart.write:
+                id: uart_zaehler
+                data: !lambda "return std::vector<uint8_t>(190, 0x00);"
+            - delay: 200ms

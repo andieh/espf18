@@ -41,14 +41,20 @@ substitutions `energy_multiply` (0.003 = 0.0001 kWh x 30) and
 
 1. Flash via USB: `just flash stromzaehler/stromzaehler.yaml /dev/ttyUSB0`
    (if the port is missing: `ls /dev/ttyUSB* /dev/ttyACM*`).
-2. Put the head on the meter's optical interface, cable pointing down.
+2. Before going to the meter: press "Kopf-Test" in HA. The head's IR LED
+   is on for 10 s, visible only through a phone camera (front camera works
+   best). Held against white paper or a mirror, the log shows the
+   reflection as "<<<" lines: wiring and both directions are fine.
+   Never press it while the head sits on the meter.
+3. Put the head on the meter's optical interface, cable pointing down.
    The LED flashes once per telegram (every 1-4 s). No flashing: turn the
    head slightly, then swap RX/TX.
-3. `just logs stromzaehler/stromzaehler.yaml` shows "OBIS info" with all
+4. `just logs stromzaehler/stromzaehler.yaml` shows "OBIS info" with all
    codes and raw hex values per telegram.
-4. Compare: display 1.8.0 x 30 = "Bezug", display P x 30 = "Leistung".
+5. Compare: display 1.8.0 x 30 = "Bezug", display P x 30 = "Leistung".
    Adjust the multiply substitutions if needed.
-5. Then set `logger: level: INFO`, add the config to `devices.status`.
+6. Then set `logger: level: INFO`, remove `uart: debug:` and the
+   "Kopf-Test" button, add the config to `devices.status`.
 
 ## Lessons learned
 
