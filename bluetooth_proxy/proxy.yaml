@@ -53,3 +53,6 @@ text_sensor:
     hide_hash: true
     hide_timestamp: true
 
+button:
+  - platform: restart
+    name: "Neustart"
