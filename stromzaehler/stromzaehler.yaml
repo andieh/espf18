@@ -50,12 +50,7 @@ wifi:
 
 uart:
   id: uart_zaehler
-  rx_pin:
-    number: ${rx_pin}
-    mode:
-      input: true
-      pullup: true   # head output may be open collector: without pull-up the
-                     # line rises too slowly and telegrams arrive as mostly 00
+  rx_pin: ${rx_pin}
   tx_pin: ${tx_pin}
   baud_rate: 9600
   data_bits: 8
