@@ -1,0 +1,56 @@
+# stromzaehler
+
+Reads the grid meter (EMH, current transformers 150/5 A, **factor 30**) via
+its optical interface. Ticket SH-53.
+
+- **Board:** M5Stack ATOM Lite (ESP32-PICO-D4), board `m5stack-atom`, esp-idf
+- **Read head:** wispr ws-ir-uart (IR, TTL UART, 3-5 V), sticks magnetically on the meter
+- **Protocol:** SML push, 9600 baud, 8N1, ESPHome component `sml`
+- **Status:** testing, not yet in `devices.status`
+
+## Wiring
+
+Pin header on the bottom of the ATOM Lite (labels printed next to the holes):
+`3V3 G22 G19 G23 G33` on one side, `G21 G25 5V GND` on the other.
+
+| Head wire | Head pin | ATOM Lite |
+|---|---|---|
+| red | VCC | 3V3 |
+| black | GND | GND |
+| white | TX | G22 (ESP RX) |
+| brown | RX | G19 (ESP TX) |
+
+- Always 3V3, never 5V: the head's TX output follows its supply voltage.
+- No data at all: swap `rx_pin` and `tx_pin` in the substitutions.
+- Built-in: LED SK6812 on G27 (flashes white for every valid telegram),
+  button G39, IR LED G12 (unused). Grove port G26/G32 stays free.
+
+## Values
+
+| Entity | OBIS | Note |
+|---|---|---|
+| Bezug | 1-0:1.8.0 | kWh, already x 30 |
+| Einspeisung | 1-0:2.8.0 | kWh, already x 30 |
+| Leistung | 1-0:16.7.0 | W, already x 30, negative = feed-in, only with full data set |
+
+The `sml` component does **not** apply the SML scaler; the factors are the
+substitutions `energy_multiply` (0.003 = 0.0001 kWh x 30) and
+`power_multiply` (30). Check both against the display before trusting them.
+
+## First start
+
+1. Flash via USB: `just flash stromzaehler/stromzaehler.yaml /dev/ttyUSB0`
+   (if the port is missing: `ls /dev/ttyUSB* /dev/ttyACM*`).
+2. Put the head on the meter's optical interface, cable pointing down.
+   The LED flashes once per telegram (every 1-4 s). No flashing: turn the
+   head slightly, then swap RX/TX.
+3. `just logs stromzaehler/stromzaehler.yaml` shows "OBIS info" with all
+   codes and raw hex values per telegram.
+4. Compare: display 1.8.0 x 30 = "Bezug", display P x 30 = "Leistung".
+   Adjust the multiply substitutions if needed.
+5. Then set `logger: level: INFO`, add the config to `devices.status`.
+
+## Lessons learned
+
+- Without PIN entry and menu `InF` = `ON` the meter only sends the reduced
+  data set (no power, possibly rounded energy).
