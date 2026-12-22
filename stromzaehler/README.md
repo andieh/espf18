@@ -23,7 +23,8 @@ Pin header on the bottom of the ATOM Lite (labels printed next to the holes):
 - Always 3V3, never 5V: the head's TX output follows its supply voltage.
 - No data at all: swap `rx_pin` and `tx_pin` in the substitutions.
 - Built-in: LED SK6812 on G27 (flashes white for every valid telegram),
-  button G39, IR LED G12 (unused). Grove port G26/G32 stays free.
+  button G39 (IR LED of the head on while held, see below), IR LED G12
+  (unused). Grove port G26/G32 stays free.
 
 ## Values
 
@@ -55,6 +56,19 @@ substitutions `energy_multiply` (0.003 = 0.0001 kWh x 30) and
    Adjust the multiply substitutions if needed.
 6. Then set `logger: level: INFO`, remove `uart: debug:` and the
    "Kopf-Test" button, add the config to `devices.status`.
+
+## PIN entry with the button
+
+While the button on top of the ATOM Lite is held, the head's IR LED is on
+and the built-in LED is blue; released, both are off. So the button
+replaces the flashlight on the meter's optical key: short press = one
+flash, hold 5 s for `InF` = `ON`. Technically the UART TX line is inverted
+while held (idle level low = LED on), no data is sent.
+
+Only works if the meter's optical key is the eye under the head; if
+nothing happens on the display, use the flashlight. Before the first try,
+check through a phone camera that the head's LED lights up while the
+button is held.
 
 ## Lessons learned
 

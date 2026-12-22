@@ -7,7 +7,7 @@
 #   red   VCC  -> 3V3   (never 5V: the head's TX would then drive 5 V into the ESP)
 #   black GND  -> GND
 #   white TX   -> G22   (ESP RX)
-#   brown RX   -> G19   (ESP TX, not needed for SML push, but harmless)
+#   brown RX   -> G19   (ESP TX: head's IR LED, button for PIN entry)
 # No data at all: swap white and brown in rx_pin/tx_pin below.
 
 substitutions:
@@ -71,9 +71,48 @@ sml:
   on_data:
     - if:
         condition:
-          lambda: "return valid;"
+          # no white flash while the button holds the LED blue
+          lambda: "return valid && !id(knopf).state;"
         then:
           - script.execute: led_blinken
+
+binary_sensor:
+  # Button on top of the ATOM Lite (G39, pull-up on the board, low = pressed).
+  # Held = IR LED of the head on, released = off: works like the flashlight
+  # for PIN entry at the meter (short press = one flash, hold 5 s = InF ON).
+  # How: the UART TX line is inverted while held, so its idle level is low
+  # (= LED on, as with the 0x00 of "Kopf-Test"), steady light without data.
+  # Debounced, so one press stays one flash. Built-in LED blue meanwhile.
+  - platform: gpio
+    id: knopf
+    name: "Knopf"
+    entity_category: diagnostic
+    pin:
+      number: GPIO39
+      inverted: true
+    filters:
+      - delayed_on_off: 20ms
+    on_press:
+      - lambda: |-
+          uart_set_line_inverse(
+              (uart_port_t) id(uart_zaehler).get_hw_serial_number(),
+              UART_SIGNAL_TXD_INV);
+      - light.turn_on:
+          id: status_led
+          brightness: 40%
+          red: 0%
+          green: 0%
+          blue: 100%
+          transition_length: 0s
+    on_release:
+      # no pin of this UART is inverted in the config: back to "none"
+      - lambda: |-
+          uart_set_line_inverse(
+              (uart_port_t) id(uart_zaehler).get_hw_serial_number(),
+              UART_SIGNAL_INV_DISABLE);
+      - light.turn_off:
+          id: status_led
+          transition_length: 0s
 
 script:
   # short white flash of the built-in LED per valid telegram:
