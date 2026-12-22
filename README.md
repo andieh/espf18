@@ -76,6 +76,7 @@ text_sensor:
 | [`lilygo-lora32`](lilygo-lora32/README.md) | LilyGO T3 LoRa32, Sensus iPERL water meter via wM-Bus |
 | [`m5stack-atom-lite-ir`](m5stack-atom-lite-ir/README.md) | ESP32 IR remote for soundbar |
 | [`room_climate`](room_climate/README.md) | room climate using SHT4x boards, ESP Super Mini and one ESP32 |
+| [`stromzaehler`](stromzaehler/README.md) | ESP32 grid meter reader (SML, IR head) on ATOM Lite |
 | [`temp_senser`](temp_senser/README.md) | ESP8266 underfloor heating + oil heater sensors using multiple DS18B20 sensors |
 
 "active"/"testing" reflects `devices.status` at the time of writing - that
