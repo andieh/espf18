@@ -31,9 +31,8 @@ esp32:
 
 logger:
   # DEBUG logs every telegram with all OBIS codes and raw values
-  # ("OBIS info"), needed for the first comparison with the display.
-  # Afterwards: level INFO.
-  level: DEBUG
+  # ("OBIS info"); set it back for a new comparison with the display.
+  level: INFO
 
 api:
   encryption:
@@ -57,13 +56,6 @@ uart:
   parity: NONE      # checksum errors only: try EVEN with data_bits 7
   stop_bits: 1
   rx_buffer_size: 1024
-  # Setup only: logs every byte, ">>>" sent, "<<<" received. Remove afterwards.
-  debug:
-    direction: BOTH
-    after:
-      timeout: 50ms
-    sequence:
-      - lambda: UARTDebug::log_hex(direction, bytes, ' ');
 
 sml:
   id: zaehler
@@ -81,7 +73,7 @@ binary_sensor:
   # Held = IR LED of the head on, released = off: works like the flashlight
   # for PIN entry at the meter (short press = one flash, hold 5 s = InF ON).
   # How: the UART TX line is inverted while held, so its idle level is low
-  # (= LED on, as with the 0x00 of "Kopf-Test"), steady light without data.
+  # (= LED on), steady light without data.
   # Debounced, so one press stays one flash. Built-in LED blue meanwhile.
   - platform: gpio
     id: knopf
@@ -135,12 +127,12 @@ script:
 light:
   - platform: esp32_rmt_led_strip
     id: status_led
-    name: "LED"
+    # no entity in HA: it switches with every telegram and would flood
+    # the logbook and the database
     pin: GPIO27
     num_leds: 1
     chipset: SK6812
     channel_colors: GRB
-    entity_category: config
     restore_mode: ALWAYS_OFF
 
 sensor:
@@ -203,18 +195,3 @@ button:
   - platform: restart
     name: "Neustart"
 
-  # Setup only, NOT while the head sits on the meter.
-  # Sends 0x00 for 10 s (IR LED nearly always on): visible through a
-  # phone camera. Head against white paper or a mirror: the receiver
-  # should read the reflection back ("<<<" lines in the log).
-  - platform: template
-    name: "Kopf-Test"
-    entity_category: diagnostic
-    on_press:
-      - repeat:
-          count: 50
-          then:
-            - uart.write:
-                id: uart_zaehler
-                data: !lambda "return std::vector<uint8_t>(190, 0x00);"
-            - delay: 200ms

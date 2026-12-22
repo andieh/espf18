@@ -6,7 +6,7 @@ its optical interface. Ticket SH-53.
 - **Board:** M5Stack ATOM Lite (ESP32-PICO-D4), board `m5stack-atom`, esp-idf
 - **Read head:** wispr ws-ir-uart (IR, TTL UART, 3-5 V), sticks magnetically on the meter
 - **Protocol:** SML push, 9600 baud, 8N1, ESPHome component `sml`
-- **Status:** testing, not yet in `devices.status`
+- **Status:** active, in `devices.status`
 
 ## Wiring
 
@@ -43,20 +43,18 @@ with the full data set (`InF` = `ON`).
 
 1. Flash via USB: `just flash stromzaehler/stromzaehler.yaml /dev/ttyUSB0`
    (if the port is missing: `ls /dev/ttyUSB* /dev/ttyACM*`).
-2. Before going to the meter: press "Kopf-Test" in HA. The head's IR LED
-   is on for 10 s, visible only through a phone camera (front camera works
-   best). Held against white paper or a mirror, the log shows the
-   reflection as "<<<" lines: wiring and both directions are fine.
-   Never press it while the head sits on the meter.
+2. Before going to the meter: hold the button on the ATOM Lite. The
+   head's IR LED is on while held, visible only through a phone camera
+   (front camera works best).
 3. Put the head on the meter's optical interface, cable pointing down.
    The LED flashes once per telegram (every 1-4 s). No flashing: turn the
    head slightly, then swap RX/TX.
-4. `just logs stromzaehler/stromzaehler.yaml` shows "OBIS info" with all
-   codes and raw hex values per telegram.
+4. For a new comparison with the display set `logger: level: DEBUG`:
+   `just logs stromzaehler/stromzaehler.yaml` then shows "OBIS info" with
+   all codes and raw values per telegram. For every byte on the line add
+   `debug:` to the `uart:` block (ESPHome docs, UART debugging).
 5. Compare: display 1.8.0 x 30 = "Bezug", display P x 30 = "Leistung".
-   Adjust the multiply substitutions if needed.
-6. Then set `logger: level: INFO`, remove `uart: debug:` and the
-   "Kopf-Test" button, add the config to `devices.status`.
+   Adjust the multiply substitutions if needed, then back to `INFO`.
 
 ## PIN entry with the button
 
