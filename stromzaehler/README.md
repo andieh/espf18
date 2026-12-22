@@ -35,9 +35,10 @@ Pin header on the bottom of the ATOM Lite (labels printed next to the holes):
 | Leistung | 1-0:16.7.0 | W, already x 30, negative = feed-in, only with full data set |
 
 The `sml` component does **not** apply the SML scaler; the factors are the
-substitutions `energy_multiply` (0.003 = 0.0001 kWh x 30) and
-`power_multiply` (30), both confirmed against the display on 2026-12-22
-with the full data set (`InF` = `ON`).
+substitutions `energy_multiply` (0.0003 = 0.01 Wh steps x 30) and
+`power_multiply` (3 = 0.1 W steps x 30), with the full data set
+(`InF` = `ON`). First set 10x too high (0.003 and 30); corrected on
+2026-12-22 against the real consumption since installation (~2000 kWh).
 
 ## First start
 

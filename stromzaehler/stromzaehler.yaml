@@ -14,11 +14,13 @@ substitutions:
   rx_pin: GPIO22
   tx_pin: GPIO19
   # The sml component does NOT apply the SML scaler, values arrive raw.
-  # Energy: 0.1 Wh steps -> 0.0001 kWh x factor 30.
-  # Both factors confirmed against the display on 2026-12-22 (InF ON).
-  energy_multiply: "0.003"
-  # Power 16.7.0: 1 W steps x factor 30.
-  power_multiply: "30"
+  # With the full data set (InF ON) the raw values are 10x finer than
+  # first assumed (checked 2026-12-22 against ~2000 kWh real consumption,
+  # display ~66 kWh; energy increase and power agree with each other):
+  # Energy: 0.01 Wh steps -> 0.00001 kWh x factor 30.
+  energy_multiply: "0.0003"
+  # Power 16.7.0: 0.1 W steps x factor 30.
+  power_multiply: "3"
 
 esphome:
   name: stromzaehler
