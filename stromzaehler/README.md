@@ -36,7 +36,8 @@ Pin header on the bottom of the ATOM Lite (labels printed next to the holes):
 
 The `sml` component does **not** apply the SML scaler; the factors are the
 substitutions `energy_multiply` (0.003 = 0.0001 kWh x 30) and
-`power_multiply` (30). Check both against the display before trusting them.
+`power_multiply` (30), both confirmed against the display on 2026-12-22
+with the full data set (`InF` = `ON`).
 
 ## First start
 
@@ -73,4 +74,4 @@ button is held.
 ## Lessons learned
 
 - Without PIN entry and menu `InF` = `ON` the meter only sends the reduced
-  data set (no power, possibly rounded energy).
+  data set: energy in whole kWh, no power.

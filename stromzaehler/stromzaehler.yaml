@@ -14,10 +14,10 @@ substitutions:
   rx_pin: GPIO22
   tx_pin: GPIO19
   # The sml component does NOT apply the SML scaler, values arrive raw.
-  # Energy: EMH usually sends 0.1 Wh steps -> 0.0001 kWh x factor 30.
+  # Energy: 0.1 Wh steps -> 0.0001 kWh x factor 30.
+  # Both factors confirmed against the display on 2026-12-22 (InF ON).
   energy_multiply: "0.003"
-  # Power 16.7.0: assumed scaler 0 (1 W steps) x factor 30.
-  # Compare with display "P" x 30; if 10x too high use 3, if 10x too low 300.
+  # Power 16.7.0: 1 W steps x factor 30.
   power_multiply: "30"
 
 esphome:
